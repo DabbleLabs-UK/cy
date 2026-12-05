@@ -4948,10 +4948,7 @@ async function main() {
       lastTextMs = now;
     }
 
-    // While draining for maintenance, checkpoint now. Write-behind is reset by
-    // every tick, so it stays pending for up to ten minutes, which keeps the
-    // drain active, which admits another tick: HELD would never be reached.
-    if (urgentVitalsDirty || maintenance.blocked) {
+    if (urgentVitalsDirty) {
       urgentVitalsDirty = false;
       try {
         await saveVitals(vitalsPath, vitals);
