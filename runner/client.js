@@ -35,6 +35,11 @@ const TEMPO_MS = 3000;
 const MAX_BACKOFF_MS = 60000;
 const STOP_FLUSH_PASSES = 3;
 const MAX_QUEUE_QUARANTINE_BYTES = 8 * 1024 * 1024;
+// Absolute ceiling for one memory API request. The fetch abort signal (15s by
+// default) is the normal limit; this separate timer settles the request even if
+// that signal never rejects it. An unsettled request stalls the memory tick and
+// holds a maintenance admission for the rest of the runner's life.
+const MEMORY_REQUEST_DEADLINE_MS = 30_000;
 
 // MariaDB DATETIME(3) string, e.g. "2026-08-17 19:30:00.123".
 export function tsNow(d = new Date()) {
@@ -602,8 +607,24 @@ export class Client {
 
   async _memoryRequest(action, payload = {}, signal = null) {
     this._memoryRequestsActive++;
-    try { return await this._trackedMemoryRequest(action, payload, signal); }
-    finally { this._memoryRequestsActive--; }
+    const deadline = new AbortController();
+    const deadlineMs = this.memoryDeadlineMs ?? MEMORY_REQUEST_DEADLINE_MS;
+    let timer;
+    const expired = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const error = new Error(`memory ${action} exceeded ${deadlineMs}ms deadline`);
+        error.name = 'TimeoutError';
+        deadline.abort(error);
+        reject(error);
+      }, deadlineMs);
+    });
+    const limited = AbortSignal.any([signal || AbortSignal.timeout(15000), deadline.signal]);
+    try {
+      return await Promise.race([this._trackedMemoryRequest(action, payload, limited), expired]);
+    } finally {
+      clearTimeout(timer);
+      this._memoryRequestsActive--;
+    }
   }
 
   maintenancePending() {

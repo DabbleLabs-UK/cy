@@ -6,6 +6,7 @@ import { buildDirectives, buildPrompt, buildPromptRequest } from './prompt.js';
 import { buildDreamContextPacket, dreamGenerationDirective, validateDreamOutput,
   dreamFragmentsArePublishable, DREAM_TOKEN_LIMIT, DREAM_RETRY_LIMIT } from './dream.js';
 import { beforeDreamCueRemoval, DREAM_CUE_BASE } from './fixtures/dream-cue-source.mjs';
+import { beforeMaintenanceDrain } from './fixtures/maintenance-drain-source.mjs';
 
 const source = path => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const previous = path => execFileSync('git', ['show', `${DREAM_CUE_BASE}:runner/${path}`],
@@ -113,7 +114,7 @@ test('only the pinned dream rendering region changes; all waking prompt code rem
 
 test('generation, extraction, publication, feedback, eligibility, call budget and cadence code is unchanged', () => {
   for (const path of ['run.js', 'dream.js', 'dream-regime.js', 'provider.js', 'autobiographical-memory.js']) {
-    assert.equal(source('./' + path), previous(path), path);
+    assert.equal(beforeMaintenanceDrain(source('./' + path)), previous(path), path);
   }
   assert.equal(DREAM_TOKEN_LIMIT, 96);
   assert.equal(DREAM_RETRY_LIMIT, 0);
