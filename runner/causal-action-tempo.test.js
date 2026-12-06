@@ -62,6 +62,7 @@ function fixture() {
     inferenceTempoPacer: pacer, client: { tempo: { speed: 5 } },
     recordInferenceDiagnostic: (record) => calls.diagnostics.push(record),
     recordTempoDiagnostic: () => {}, tempoIdleMs, wakingTempoIdleMs,
+    maintenance: { refresh: () => ({ state: 'running' }) },
     sleep: async (ms) => { calls.sleep.push(ms); world.now += ms; },
   };
   const wait = runInNewContext(`(${waitCode})`, env);
