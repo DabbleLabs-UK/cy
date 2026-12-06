@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { beforeMaintenanceDrain } from './maintenance-drain-source.mjs';
 
 const base = '8952baf86dc47e86c7536c84b5f390c762086884';
 let baseline;
@@ -16,6 +17,7 @@ const spans = [
     'c601ff5f82ae6e1272ed163ed79f150428fac6779a3473b88be8e6e425a22e88'],
 ];
 export function beforeAwgCurrentContext(source) {
+  source = beforeMaintenanceDrain(source);
   if (!source.includes('    const admittedLocationFence = awgLocationFence(')) return source;
   baseline ||= execFileSync('git', ['show', `${base}:runner/run.js`],
     { encoding: 'utf8', maxBuffer: 2 ** 23 }).replace(/\r\n/g, '\n');
