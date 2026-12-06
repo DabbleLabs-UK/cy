@@ -889,6 +889,9 @@ async function main() {
     recordTempoDiagnostic(startedAtMs, remaining, 'inter-request-tempo', true);
     while (remaining > 0) {
       if (signal && signal.aborted) throw new DOMException('inference pacing interrupted', 'AbortError');
+      // A maintenance drain waits for this admitted cycle, and the rest can
+      // outlast the drain itself. Stop resting and let the work finish.
+      if (maintenance.refresh().state !== 'running') break;
       await sleep(Math.min(1000, remaining));
       remaining = inferenceTempoPacer.remaining(Date.now(), client.tempo.speed, idleFor);
     }
