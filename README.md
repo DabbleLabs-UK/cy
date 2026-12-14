@@ -1,5 +1,7 @@
 # CY
 
+> **Cy is indefinitely paused (since December 2026).** It is not running or being developed. Nothing has been deleted.
+
 CY is a continuous LLM "prisoner" whose stream is watched live at
 cy.dabblelabs.uk. This repo is the web/API side only -- the model
 runner (the process that actually drives the LLM) lives under `runner/`
